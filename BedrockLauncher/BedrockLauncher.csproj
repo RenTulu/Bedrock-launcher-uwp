@@ -52,8 +52,11 @@
     <Compile Include="Models\AddonItem.cs" />
     <Compile Include="Models\FoundFile.cs" />
     <Compile Include="Services\AddonLibrary.cs" />
+    <Compile Include="Services\CredentialStore.cs" />
+    <Compile Include="Services\MicrosoftAuth.cs" />
     <Compile Include="Services\MinecraftBridge.cs" />
     <Compile Include="Services\PackReader.cs" />
+    <Compile Include="Services\QrBitmap.cs" />
     <Compile Include="Services\StorageScanner.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
@@ -82,6 +85,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.NETCore.UniversalWindowsPlatform">
       <Version>6.2.14</Version>
+    </PackageReference>
+    <PackageReference Include="ZXing.Net">
+      <Version>0.16.9</Version>
     </PackageReference>
   </ItemGroup>
   <ItemGroup>

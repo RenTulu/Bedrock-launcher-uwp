@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using BedrockLauncher.Models;
 using BedrockLauncher.Services;
@@ -19,9 +20,13 @@ namespace BedrockLauncher
     public sealed partial class MainPage : Page
     {
         private readonly AddonLibrary _library = new AddonLibrary();
+        private readonly MicrosoftAuth _auth = new MicrosoftAuth();
         private readonly ObservableCollection<AddonItem> _addons = new ObservableCollection<AddonItem>();
         private readonly ObservableCollection<FoundFile> _found = new ObservableCollection<FoundFile>();
         private static readonly HttpClient Http = CreateHttpClient();
+        private CancellationTokenSource _authCancel;
+        private bool _signedIn;
+        private bool _signOutArmed;
 
         private static HttpClient CreateHttpClient()
         {
@@ -75,14 +80,17 @@ namespace BedrockLauncher
                 VersionText.Text = "";
             }
 
-            await RefreshMinecraftStatusAsync();
-            await ReloadLibraryAsync();
-            await ImportPendingFileAsync();
-            LaunchButton.Focus(FocusState.Programmatic);
+            SetLauncherVisible(false);
+            await TryRestoreSessionAsync();
         }
 
         private async Task ImportPendingFileAsync()
         {
+            if (!_signedIn)
+            {
+                return;
+            }
+
             var pending = App.PendingImportFile;
             if (pending == null)
             {
@@ -116,6 +124,10 @@ namespace BedrockLauncher
 
         private void ShowView(string view)
         {
+            if (!_signedIn)
+            {
+                return;
+            }
             _view = view;
             HomeView.Visibility = view == "home" ? Visibility.Visible : Visibility.Collapsed;
             AddonsView.Visibility = view == "addons" ? Visibility.Visible : Visibility.Collapsed;
@@ -434,6 +446,11 @@ namespace BedrockLauncher
 
         private void GoBack()
         {
+            if (!_signedIn)
+            {
+                return;
+            }
+
             if (Overlay.Visibility == Visibility.Visible)
             {
                 HideOverlay();
@@ -535,6 +552,132 @@ namespace BedrockLauncher
             if (action != null)
             {
                 action();
+            }
+        }
+
+        private async void AuthStartButton_Click(object sender, RoutedEventArgs e)
+        {
+            await StartSignInAsync();
+        }
+
+        private void NavSignOut_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_signOutArmed)
+            {
+                _signOutArmed = true;
+                NavSignOut.Content = "Press A again to sign out";
+                SetStatus("Press Sign out again to clear the saved Microsoft session.");
+                return;
+            }
+
+            _auth.SignOut();
+            _signedIn = false;
+            _signOutArmed = false;
+            NavSignOut.Content = "Sign out";
+            GamertagText.Text = "";
+            SignedInText.Text = "";
+            SetLauncherVisible(false);
+            AuthStatusText.Text = "Signed out. Sign in again to use the launcher.";
+            AuthStartButton.Focus(FocusState.Programmatic);
+        }
+
+        private async Task TryRestoreSessionAsync()
+        {
+            AuthStatusText.Text = "Checking for a saved Microsoft sign-in…";
+            var restored = await _auth.TryRestoreAsync();
+            if (restored.Success)
+            {
+                await EnterLauncherAsync(restored.Session);
+                return;
+            }
+
+            AuthStatusText.Text = restored.Error ?? "Sign in with a Microsoft account that owns Minecraft Bedrock.";
+            await StartSignInAsync();
+        }
+
+        private async Task StartSignInAsync()
+        {
+            if (_authCancel != null)
+            {
+                _authCancel.Cancel();
+            }
+            _authCancel = new CancellationTokenSource();
+            var cancel = _authCancel.Token;
+
+            AuthStartButton.IsEnabled = false;
+            AuthStatusText.Text = "Requesting a Microsoft sign-in code…";
+            try
+            {
+                var session = await _auth.StartDeviceCodeAsync();
+                AuthCodeText.Text = session.UserCode;
+                AuthLinkText.Text = session.VerificationUri;
+                try
+                {
+                    AuthQrImage.Source = QrBitmap.Create(session.QrUri, 280);
+                }
+                catch (Exception)
+                {
+                    AuthQrImage.Source = null;
+                }
+                AuthStatusText.Text = "Waiting for you to finish sign-in at microsoft.com/link…";
+                AuthStartButton.Focus(FocusState.Programmatic);
+
+                var result = await _auth.PollDeviceCodeAsync(session, cancel);
+                if (cancel.IsCancellationRequested)
+                {
+                    return;
+                }
+                if (result.Success)
+                {
+                    await EnterLauncherAsync(result.Session);
+                    return;
+                }
+
+                AuthStatusText.Text = result.Error ?? "Sign-in failed.";
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                AuthStatusText.Text = ex.Message;
+            }
+            finally
+            {
+                AuthStartButton.IsEnabled = true;
+            }
+        }
+
+        private async Task EnterLauncherAsync(AuthSession session)
+        {
+            _signedIn = true;
+            _signOutArmed = false;
+            NavSignOut.Content = "Sign out";
+            var gamertag = session == null ? "" : session.Gamertag;
+            GamertagText.Text = string.IsNullOrEmpty(gamertag) ? "" : "Signed in as " + gamertag;
+            SignedInText.Text = GamertagText.Text;
+            if (session != null && !string.IsNullOrEmpty(session.EntitlementSummary))
+            {
+                SignedInText.Text += "  ·  " + session.EntitlementSummary;
+            }
+
+            SetLauncherVisible(true);
+            await RefreshMinecraftStatusAsync();
+            await ReloadLibraryAsync();
+            await ImportPendingFileAsync();
+            ShowView("home");
+        }
+
+        private void SetLauncherVisible(bool visible)
+        {
+            AuthView.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
+            NavPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            if (!visible)
+            {
+                HomeView.Visibility = Visibility.Collapsed;
+                AddonsView.Visibility = Visibility.Collapsed;
+                ImportView.Visibility = Visibility.Collapsed;
+                AuthStartButton.Focus(FocusState.Programmatic);
             }
         }
     }

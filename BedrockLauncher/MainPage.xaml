@@ -15,14 +15,16 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Border Grid.RowSpan="2" Background="{StaticResource AppPanelBrush}" CornerRadius="12" Padding="18" Margin="0,0,24,0">
+        <Border x:Name="NavPanel" Grid.RowSpan="2" Background="{StaticResource AppPanelBrush}" CornerRadius="12" Padding="18" Margin="0,0,24,0" Visibility="Collapsed">
             <StackPanel>
                 <TextBlock Text="BEDROCK" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AppAccentBrush}" />
-                <TextBlock Text="LAUNCHER" FontSize="18" Foreground="{StaticResource AppMutedBrush}" Margin="0,0,0,24" />
+                <TextBlock Text="LAUNCHER" FontSize="18" Foreground="{StaticResource AppMutedBrush}" Margin="0,0,0,16" />
+                <TextBlock x:Name="GamertagText" Foreground="{StaticResource AppAccentBrush}" FontSize="18" TextWrapping="Wrap" Margin="0,0,0,16" />
                 <Button x:Name="NavHome" Content="Home" Style="{StaticResource NavButtonStyle}" Margin="0,0,0,10" Click="NavHome_Click" />
                 <Button x:Name="NavAddons" Content="Add-ons" Style="{StaticResource NavButtonStyle}" Margin="0,0,0,10" Click="NavAddons_Click" />
                 <Button x:Name="NavImport" Content="Import" Style="{StaticResource NavButtonStyle}" Margin="0,0,0,10" Click="NavImport_Click" />
-                <TextBlock x:Name="VersionText" Foreground="{StaticResource AppMutedBrush}" FontSize="14" Margin="4,28,0,0" TextWrapping="Wrap" />
+                <Button x:Name="NavSignOut" Content="Sign out" Style="{StaticResource NavButtonStyle}" Margin="0,0,0,10" Click="NavSignOut_Click" />
+                <TextBlock x:Name="VersionText" Foreground="{StaticResource AppMutedBrush}" FontSize="14" Margin="4,18,0,0" TextWrapping="Wrap" />
                 <TextBlock Text="D-pad / arrows move&#10;A / Enter selects&#10;B / Esc goes back" Foreground="{StaticResource AppMutedBrush}" FontSize="14" Margin="4,18,0,0" />
             </StackPanel>
         </Border>
@@ -31,6 +33,7 @@
             <!-- Home -->
             <StackPanel x:Name="HomeView" VerticalAlignment="Center">
                 <TextBlock Text="Minecraft Bedrock" FontSize="42" FontWeight="Bold" Foreground="{StaticResource AppTextBrush}" />
+                <TextBlock x:Name="SignedInText" FontSize="22" Foreground="{StaticResource AppAccentBrush}" Margin="0,8,0,0" TextWrapping="Wrap" />
                 <TextBlock x:Name="MinecraftStatusText" Text="Checking for Minecraft…" FontSize="22" Foreground="{StaticResource AppMutedBrush}" Margin="0,10,0,28" TextWrapping="Wrap" />
                 <Button x:Name="LaunchButton" Content="Launch Minecraft" Style="{StaticResource LaunchButtonStyle}" Click="LaunchButton_Click" HorizontalAlignment="Left" MinWidth="420" />
                 <Button Content="Open add-on manager" Style="{StaticResource ActionButtonStyle}" Click="NavAddons_Click" HorizontalAlignment="Left" MinWidth="420" Margin="0,16,0,0" />
@@ -123,6 +126,30 @@
         <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource AppPanelBrush}" CornerRadius="8" Padding="14,10" Margin="0,16,0,0">
             <TextBlock x:Name="StatusBar" Text="Ready." Foreground="{StaticResource AppMutedBrush}" FontSize="16" TextWrapping="Wrap" />
         </Border>
+
+        <!-- Sign-in gate -->
+        <Grid x:Name="AuthView" Grid.ColumnSpan="2" Grid.RowSpan="2" Background="{StaticResource AppBackgroundBrush}">
+            <Grid Padding="48,36">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="320" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,36,0">
+                    <TextBlock Text="Sign in to continue" FontSize="40" FontWeight="Bold" Foreground="{StaticResource AppTextBrush}" />
+                    <TextBlock Text="This launcher requires a Microsoft account that owns Minecraft Bedrock. There is no offline or skip option."
+                               FontSize="20" Foreground="{StaticResource AppMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,24" />
+                    <TextBlock Text="On a phone or PC, open" FontSize="20" Foreground="{StaticResource AppMutedBrush}" />
+                    <TextBlock x:Name="AuthLinkText" Text="https://www.microsoft.com/link" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AppAccentBrush}" Margin="0,4,0,16" />
+                    <TextBlock Text="and enter this code" FontSize="20" Foreground="{StaticResource AppMutedBrush}" />
+                    <TextBlock x:Name="AuthCodeText" Text="--------" FontSize="48" FontWeight="Bold" Foreground="{StaticResource AppTextBrush}" Margin="0,8,0,16" />
+                    <TextBlock x:Name="AuthStatusText" Text="Preparing sign-in…" FontSize="20" Foreground="{StaticResource AppMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,20" />
+                    <Button x:Name="AuthStartButton" Content="Start sign-in" Style="{StaticResource ActionButtonStyle}" Click="AuthStartButton_Click" HorizontalAlignment="Left" MinWidth="240" />
+                </StackPanel>
+                <Border Grid.Column="1" Background="White" CornerRadius="12" Padding="16" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Image x:Name="AuthQrImage" Width="280" Height="280" />
+                </Border>
+            </Grid>
+        </Grid>
 
         <!-- Message overlay -->
         <Grid x:Name="Overlay" Grid.ColumnSpan="2" Grid.RowSpan="2" Background="#CC000000" Visibility="Collapsed">
